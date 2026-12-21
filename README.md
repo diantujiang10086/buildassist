@@ -12,11 +12,11 @@ Unity 编辑器打包环境补全插件，面向 Unity 2018.3 及更新版本（
 https://github.com/diantujiang10086/buildassist.git
 ```
 
-需要固定版本时可加标签，例如 `https://github.com/diantujiang10086/buildassist.git#v0.1.0`。Git 仓库地址为 `E:/unity_game/buildassist`（只包含插件包本身），源码更新后提交并推送即可，Unity 重新解析包后生效。
+需要固定版本时可加标签，例如 `https://github.com/diantujiang10086/buildassist.git#v0.2.0`。Git 仓库地址为 `E:/unity_game/buildassist`（只包含插件包本身），源码更新后提交并推送即可，Unity 重新解析包后生效。
 
 **方式二：本地磁盘**。在 Package Manager 中选择 **Add package from disk**，选择本目录的 `package.json`。
 
-**方式三：tarball**。使用 `Distribution~/com.buildassist.editor-0.1.0.tgz`，在 Package Manager 中选择 **Add package from tarball**。源码更新后可运行 `Validation~/Pack.ps1` 重新打包。
+**方式三：tarball**。使用 `Distribution~/com.buildassist.editor-0.2.0.tgz`，在 Package Manager 中选择 **Add package from tarball**。源码更新后可运行 `Validation~/Pack.ps1` 重新打包。
 
 安装后打开 **Tools > Build Assist**。
 
@@ -100,6 +100,8 @@ Windows 上可运行隔离的 Unity 测试工程。脚本会创建新项目并�
 ## 自动安装平台模块
 
 平台模块或 Android 工具链缺失时，点击「一键补全」即可。插件会**自动检测**安装器（优先 Unity CLI，其次 Unity Hub 3），无需手动选择；检测结果以只读方式显示在窗口里，确认后由官方安装器下载并安装模块。Android 会同时请求 SDK、NDK 和 OpenJDK。未检测到安装器时，窗口会提示先安装 Unity Hub 3 或 Unity CLI，然后重新打开窗口。
+
+**手动安装的编辑器回退**：如果编辑器不是通过 Unity Hub 安装的（例如手动解压），Hub 会报 `No modules found for this editor` / `Module installation is only supported for editors installed with Unity Hub`。此时插件会自动改为直接读取 Unity 官方发布接口（`services.api.unity.com`），下载对应版本的官方模块包（Android SDK/NDK/OpenJDK 等 ZIP，以及缺失时的 Android Support 安装程序）并解压到编辑器的 `PlaybackEngines/AndroidPlayer` 目录。下载优先使用 Unity 中国 CDN 和腾讯云 AndroidSDK 镜像，失败后回退官方地址；已下载的包缓存在项目的 `Library/BuildAssist/Modules/Cache`。安装完成后重启 Unity 再打开窗口确认。
 
 安装器必须管理当前编辑器对应的版本。Unity 的模块安装命令按版本选择编辑器，无法区分同版本的多个安装目录。请检查安装器中的版本路径。Hub 4 不支持 Hub 3 命令，会自动改用 Unity CLI（若已安装）。安装完成后重启 Unity 编辑器，再检查目标模块并构建。手动安装的编辑器可能需要先由官方安装器重新安装。
 

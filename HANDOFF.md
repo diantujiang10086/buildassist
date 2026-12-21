@@ -15,6 +15,7 @@
 | `Editor/BuildAssistWindow.cs` | Tools > Build Assist 窗口：显示目标平台环境信息，存在缺失时提供「一键补全」按钮（自动安装模块/下载资源/打开设置窗口）；界面不提供构建功能 |
 | `Editor/BuildChecks.cs` | 目标支持、场景、环境问题（包名、keystore）与工具路径检查；构建与报告函数仅供开发验证 |
 | `Editor/ModuleInstaller.cs` | 自动检测安装器（Unity CLI 优先，其次 Hub 3）并调用其安装平台模块，Android 请求 SDK、NDK、OpenJDK；不提供手动选择 |
+| `Editor/ModuleDownloader.cs` | Hub/CLI 无法为手动安装的编辑器安装模块时的自动回退：读取 Unity 官方发布接口，下载官方模块包并解压到编辑器目录（国内镜像优先、官方地址回退） |
 | `Editor/BuildContinuation.cs`、`BuildResume.cs` | 开发验证用的重启后构建恢复（界面不调用） |
 | `Editor/ResourceManifest.cs`、`ResourceDownload.cs` | HTTPS 资源清单、Assets 路径限制、SHA-256 校验和下载 |
 | `Editor/BatchBuild.cs` | 开发验证用的命令行入口 |

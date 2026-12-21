@@ -22,6 +22,7 @@ namespace BuildAssist
         InstallerKind installerKind;
         string installerPath = "";
         string installerName = "";
+        ModuleDownloader direct;
 
         [MenuItem("Tools/Build Assist")]
         static void Open() { GetWindow<BuildAssistWindow>("Build Assist"); }
@@ -47,6 +48,7 @@ namespace BuildAssist
         void OnDisable()
         {
             if (installer != null) { installer.Dispose(); installer = null; }
+            if (direct != null) { direct.Dispose(); direct = null; }
             SessionState.SetString("BuildAssist.manifest", manifestPath ?? "");
             EditorApplication.update -= Tick;
             if (download != null) { download.Dispose(); download = null; }
@@ -78,7 +80,7 @@ namespace BuildAssist
             EditorGUILayout.LabelField("Host", Application.platform.ToString());
             EditorGUILayout.Space();
 
-            bool busy = installer != null || downloading;
+            bool busy = installer != null || downloading || direct != null;
             using (new EditorGUI.DisabledScope(busy))
             {
                 // ===== 目标平台环境信息 =====
@@ -178,6 +180,17 @@ namespace BuildAssist
             }
 
             if (installer != null) EditorGUILayout.HelpBox(BuildLanguage.Text("Installer running..."), MessageType.Info);
+            if (direct != null)
+            {
+                EditorGUILayout.HelpBox(direct.Status, MessageType.Info);
+                if (GUILayout.Button(BuildLanguage.Text("Cancel download")))
+                {
+                    direct.Cancel();
+                    direct.Dispose();
+                    direct = null;
+                    message = BuildLanguage.Text("Download cancelled.");
+                }
+            }
             if (downloading)
             {
                 EditorGUILayout.LabelField(download != null ? download.Status : BuildLanguage.Text("Downloading resources..."), EditorStyles.wordWrappedLabel);
@@ -213,22 +226,35 @@ namespace BuildAssist
                     message = BuildLanguage.Text("This target platform is not supported by the installer.");
                     return;
                 }
-                if (string.IsNullOrEmpty(installerPath) || !File.Exists(installerPath))
+                bool hasInstaller = !string.IsNullOrEmpty(installerPath) && File.Exists(installerPath);
+                if (!hasInstaller)
                 {
-                    message = BuildLanguage.Text("No Unity Hub 3 or Unity CLI detected. Install Unity Hub 3 or Unity CLI, then reopen this window.");
-                    if (needDownload) { StartDownload(); started = true; }
-                    return;
+                    if (target == BuildTarget.Android)
+                    {
+                        // 没有 Hub/CLI 时直接下载官方模块。
+                        StartDirect();
+                        started = direct != null;
+                    }
+                    else
+                    {
+                        message = BuildLanguage.Text("No Unity Hub 3 or Unity CLI detected. Install Unity Hub 3 or Unity CLI, then reopen this window.");
+                        if (needDownload) { StartDownload(); started = true; }
+                        return;
+                    }
                 }
-                var prompt = target == BuildTarget.Android
-                    ? BuildLanguage.Text("Install the target module and Android SDK/NDK/OpenJDK automatically?")
-                    : BuildLanguage.Text("Install the target module automatically?");
-                if (!EditorUtility.DisplayDialog(BuildLanguage.Text("Complete environment"),
-                    prompt + "\n\n" + BuildLanguage.Text("Installer detected automatically. Installation modifies the Editor installation and may require administrator approval.") +
-                    "\n" + installerName + " — " + installerPath,
-                    BuildLanguage.Text("Complete"), BuildLanguage.Text("Cancel")))
-                    return;
-                StartInstall();
-                started = true;
+                else
+                {
+                    var prompt = target == BuildTarget.Android
+                        ? BuildLanguage.Text("Install the target module and Android SDK/NDK/OpenJDK automatically?")
+                        : BuildLanguage.Text("Install the target module automatically?");
+                    if (!EditorUtility.DisplayDialog(BuildLanguage.Text("Complete environment"),
+                        prompt + "\n\n" + BuildLanguage.Text("Installer detected automatically. Installation modifies the Editor installation and may require administrator approval.") +
+                        "\n" + installerName + " — " + installerPath,
+                        BuildLanguage.Text("Complete"), BuildLanguage.Text("Cancel")))
+                        return;
+                    StartInstall();
+                    started = true;
+                }
             }
             if (needDownload)
             {
@@ -328,6 +354,21 @@ namespace BuildAssist
             }
         }
 
+        void StartDirect()
+        {
+            try
+            {
+                direct = new ModuleDownloader(target);
+                direct.Start();
+            }
+            catch (Exception e)
+            {
+                if (direct != null) direct.Dispose();
+                direct = null;
+                message = BuildLanguage.Text("Module download failed: ") + e.Message;
+            }
+        }
+
         void StartDownload()
         {
             downloading = true;
@@ -351,10 +392,30 @@ namespace BuildAssist
                 installer = null;
                 if (result.StartsWith("Installer exit code: 0\n"))
                     message = BuildLanguage.Text("Module installed. Restart the Editor, then reopen this window to confirm the environment.");
+                else if (target == BuildTarget.Android)
+                {
+                    // 手动安装/解压的编辑器不被 Hub 管理，Hub 会报 "No modules found for this editor"。
+                    // 此时自动改为直接下载官方模块。
+                    Debug.Log("Build Assist: Unity Hub could not install modules, falling back to direct module download.\n" + result);
+                    message = BuildLanguage.Text("Unity Hub cannot install modules for this Editor. Downloading official modules directly...");
+                    StartDirect();
+                }
                 else
                 {
                     var detail = result.Length > 500 ? result.Substring(0, 500) + "..." : result;
                     message = BuildLanguage.Text("Module installation failed: ") + "\n" + detail;
+                }
+                Repaint();
+            }
+            if (direct != null)
+            {
+                if (direct.Poll())
+                {
+                    message = direct.Failed
+                        ? direct.Status
+                        : BuildLanguage.Text("Module installed. Restart the Editor, then reopen this window to confirm the environment.");
+                    direct.Dispose();
+                    direct = null;
                 }
                 Repaint();
             }
