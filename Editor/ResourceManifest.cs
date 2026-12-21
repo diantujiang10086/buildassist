@@ -30,7 +30,7 @@ namespace BuildAssist
         {
             var result = JsonUtility.FromJson<ResourceManifest>(File.ReadAllText(path));
             if (result == null || result.resources == null)
-                throw new InvalidDataException("Invalid resource manifest.");
+                throw new InvalidDataException("资源清单格式无效。");
             return result;
         }
 
@@ -38,11 +38,11 @@ namespace BuildAssist
         {
             if (string.IsNullOrWhiteSpace(assetPath) ||
                 !assetPath.Replace('\\', '/').StartsWith("Assets/", StringComparison.Ordinal))
-                throw new InvalidDataException("Resource path must be under Assets/.");
+                throw new InvalidDataException("资源路径必须位于 Assets/ 目录下。");
             var root = Path.GetFullPath(Application.dataPath);
             var path = Path.GetFullPath(Path.Combine(Directory.GetParent(root).FullName, assetPath));
             if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Resource path escapes Assets.");
+                throw new InvalidDataException("资源路径超出 Assets 目录。");
             return path;
         }
 
@@ -78,11 +78,11 @@ namespace BuildAssist
         {
             if (entry == null || !Uri.TryCreate(entry.url, UriKind.Absolute, out var uri) ||
                 uri.Scheme != Uri.UriSchemeHttps)
-                throw new InvalidDataException("Resource URL must use HTTPS.");
+                throw new InvalidDataException("资源地址必须使用 HTTPS。");
             Destination(entry.assetPath);
             if (string.IsNullOrEmpty(entry.sha256) || entry.sha256.Length != 64 ||
                 !System.Text.RegularExpressions.Regex.IsMatch(entry.sha256, "^[0-9a-fA-F]{64}$"))
-                throw new InvalidDataException("A SHA-256 digest is required.");
+                throw new InvalidDataException("必须提供 SHA-256 摘要。");
         }
     }
 }

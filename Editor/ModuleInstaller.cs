@@ -24,14 +24,19 @@ namespace BuildAssist
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Unity Hub", "Unity Hub.exe"),
                 "/Applications/Unity Hub.app/Contents/MacOS/Unity Hub",
                 "/opt/unityhub/unityhub",
-                "/usr/bin/unityhub"
+                "/usr/bin/unityhub",
+                "/usr/local/bin/unityhub",
+                "/snap/bin/unityhub"
             };
             foreach (var path in candidates)
             {
                 try
                 {
-                    if (File.Exists(path) && System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileMajorPart == 3)
-                        return path;
+                    if (!File.Exists(path)) continue;
+                    // Windows 下校验主版本为 3；Linux/macOS 的 ELF/Mach-O 无法用 FileVersionInfo 读取版本，存在即可。
+                    if (Application.platform == RuntimePlatform.WindowsEditor &&
+                        System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileMajorPart != 3) continue;
+                    return path;
                 }
                 catch (Exception) { }
             }
@@ -79,6 +84,7 @@ namespace BuildAssist
                 // 排除编辑器本体（...\Editor\Unity.exe），它不是 CLI，不支持 install-modules 子命令。
                 if (full.IndexOf("\\Editor\\Unity.exe", StringComparison.OrdinalIgnoreCase) >= 0) return false;
                 if (full.IndexOf("/Editor/Unity", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+                if (full.IndexOf(".app/Contents/MacOS/Unity", StringComparison.OrdinalIgnoreCase) >= 0) return false;
                 return true;
             }
             catch (Exception) { return false; }

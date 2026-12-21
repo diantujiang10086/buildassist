@@ -8,14 +8,14 @@
 
 ## 当前实现
 
-本目录是 Unity UPM 编辑器插件，包名 `com.buildassist.editor`，版本 `0.1.0`。`package.json` 声明最低 Unity 2018.3（UPM Git URL 支持起点）；插件已在 2018.4、2019.4、2020.3、2022.3、2023.2、6000.6.5 中编译通过。5.6/2017 没有 Package Manager，10 版本打包验证由 `Validation~` 脚本完成，不代表插件 UI 可在这些版本安装。插件没有承诺兼容所有历史版本，也没有实现独立的编辑器安装器。
+本目录是 Unity UPM 编辑器插件，包名 `com.buildassist.editor`，版本 `0.3.0`。`package.json` 声明最低 Unity 2018.3（UPM Git URL 支持起点）；插件已在 2018.4、2019.4、2020.3、2022.3、2023.2、6000.6.5 中编译通过。5.6/2017 没有 Package Manager，10 版本打包验证由 `Validation~` 脚本完成，不代表插件 UI 可在这些版本安装。插件没有承诺兼容所有历史版本，也没有实现独立的编辑器安装器。
 
 | 文件 | 用途 |
 | --- | --- |
 | `Editor/BuildAssistWindow.cs` | Tools > Build Assist 窗口：显示目标平台环境信息，存在缺失时提供「一键补全」按钮（自动安装模块/下载资源/打开设置窗口）；界面不提供构建功能 |
 | `Editor/BuildChecks.cs` | 目标支持、场景、环境问题（包名、keystore）与工具路径检查；构建与报告函数仅供开发验证 |
 | `Editor/ModuleInstaller.cs` | 自动检测安装器（Unity CLI 优先，其次 Hub 3）并调用其安装平台模块，Android 请求 SDK、NDK、OpenJDK；不提供手动选择 |
-| `Editor/ModuleDownloader.cs` | Hub/CLI 无法为手动安装的编辑器安装模块时的自动回退：读取 Unity 官方发布接口，下载官方模块包并解压到编辑器目录（国内镜像优先、官方地址回退） |
+| `Editor/ModuleDownloader.cs` | Hub/CLI 无法为手动安装的编辑器安装模块时的自动回退：读取 Unity 官方发布接口，按 Windows/Linux 平台下载官方模块包（Windows EXE/ZIP，Linux PKG/TAR_XZ/ZIP）并安装或解压到编辑器目录（国内镜像优先、官方地址回退，解压保留权限与符号链接） |
 | `Editor/BuildContinuation.cs`、`BuildResume.cs` | 开发验证用的重启后构建恢复（界面不调用） |
 | `Editor/ResourceManifest.cs`、`ResourceDownload.cs` | HTTPS 资源清单、Assets 路径限制、SHA-256 校验和下载 |
 | `Editor/BatchBuild.cs` | 开发验证用的命令行入口 |
@@ -131,6 +131,14 @@ Unity 7 手册亦注明 Built-In RP 已废弃（仅随 6.7 LTS 维护）。因�
 & '.\Validation~\Build-AndroidX64.ps1' -UnityExecutable 'E:\UnityIsolated\7000.0.0a20\Editor\Unity.exe' -UnityVersion '7000.0.0a20' -Arch ARM64 -Backend IL2CPP -Graphics GLES -RenderPipeline URP
 & '.\Validation~\Verify-AndroidRender.ps1' -Apk '.\Artifacts~\Android\7000.0.0a20-arm64.apk' -Screenshot '.\Artifacts~\Android\7000.0.0a20-arm64_render.png'
 ```
+
+### 0.3.0 变更与 Linux 支持验证（2026-12-21 晚）
+
+- 界面去除中英文切换，固定中文（删除 `Editor/BuildLanguage.cs` 及窗口语言工具栏）；`BuildChecks.EnvironmentIssues` 的提示也改为中文。
+- `Editor/ModuleDownloader.cs` 支持 Linux 编辑器：按 `LINUX / X86_64`（`uname -m` 检测 ARM64）筛选发布接口模块；解析 PKG（xar 归档 + gzip cpio 载荷，支持 070707 旧格式与 070701/070702 新格式，含权限恢复与符号链接）、TAR_XZ（系统 `tar`，失败回退 `xz -dc | tar`）和 ZIP（`unzip`/`bsdtar`/`7z` 依次尝试）；Linux 的 TAR_XZ 模块包内路径为 `./Editor/Data/PlaybackEngines/...`，解压后合并到编辑器根目录；非 Windows 合并目录使用 `cp -a` 保留权限与符号链接。`Editor/ModuleInstaller.cs` 的 Hub 检测在 Linux 上不再依赖 `FileVersionInfo` 版本号，并补充 `/usr/local/bin/unityhub`、`/snap/bin/unityhub`。
+- 未检测到 Hub/CLI 或 Hub 安装失败时，Windows/Linux 编辑器对所有可自动安装的目标平台统一回退直接下载（此前仅 Android 回退）。
+- 已在本机 Windows 验证：Unity 2018.4.36f1 编译通过；用 Unity 2022.3.62f3 探针（`BuildWork~/VersionProbe-2022/Assets/Editor/ProbePkg.cs`）对真实 `UnitySetup-Windows-Mono-Support-for-Editor-2022.3.62f3.pkg` 解压成功（817 个文件、68 个目录、约 453 MB、8.8 秒）；合成 newc（070701）PKG 探针验证十六进制字段解析、目录穿越拦截与内容正确。
+- 未在真实 Linux 机器上运行验证：Linux 下的 `tar`/`unzip`/`cp`、P/Invoke `chmod`/`symlink` 与 Unity Linux 编辑器实际补全流程需在 Linux 环境复测。`windows-mono` 的 PKG 已用真实官方包通过插件解压代码验证；`linux-il2cpp` 的 TAR_XZ 已核对官方包内路径结构（`./Editor/Data/PlaybackEngines/...`），本机 Windows 缺少 `xz` 未能走通 tar 解压分支。
 
 ## 操作命令
 

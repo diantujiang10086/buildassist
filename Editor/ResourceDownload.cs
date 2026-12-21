@@ -18,7 +18,7 @@ namespace BuildAssist
             foreach (var entry in manifest.resources) ResourceManifest.Validate(entry);
         }
 
-        public string Status { get; private set; } = "Preparing resources.";
+        public string Status { get; private set; } = "正在准备资源……";
 
         // Call from the Editor update loop. Returns true when every resource is ready.
         public bool Poll()
@@ -37,7 +37,7 @@ namespace BuildAssist
                 request.Dispose();
                 request = null;
                 if (!string.Equals(ResourceManifest.HashFile(temporaryFile), entry.sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("Resource hash mismatch: " + entry.assetPath);
+                    throw new IOException("资源 SHA-256 校验不一致：" + entry.assetPath);
                 var destination = ResourceManifest.Destination(entry.assetPath);
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
                 if (File.Exists(destination)) File.Replace(temporaryFile, destination, null);
@@ -46,7 +46,7 @@ namespace BuildAssist
                 index++;
             }
             while (index < manifest.resources.Length && ResourceManifest.Current(manifest.resources[index])) index++;
-            if (index == manifest.resources.Length) { Status = "Resources are ready."; return true; }
+            if (index == manifest.resources.Length) { Status = "资源已补全。"; return true; }
             var next = manifest.resources[index];
             var cache = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Library", "BuildAssist", "Downloads");
             Directory.CreateDirectory(cache);
@@ -55,7 +55,7 @@ namespace BuildAssist
             request.downloadHandler = new DownloadHandlerFile(temporaryFile) { removeFileOnAbort = true };
             request.timeout = 120;
             request.SendWebRequest();
-            Status = "Downloading " + next.assetPath;
+            Status = "正在下载 " + next.assetPath;
             return false;
         }
 

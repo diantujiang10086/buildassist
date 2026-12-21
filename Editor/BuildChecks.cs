@@ -41,7 +41,7 @@ namespace BuildAssist
                 var applicationId = PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android);
                 if (string.IsNullOrEmpty(applicationId) ||
                     !System.Text.RegularExpressions.Regex.IsMatch(applicationId, @"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$"))
-                    issues.Add("Set a valid Android package name, such as com.company.game, in Player Settings.");
+                    issues.Add("请在 Player Settings 中设置有效的 Android 包名，例如 com.company.game。");
 #if UNITY_2019_3_OR_NEWER
                 bool useCustomKeystore = PlayerSettings.Android.useCustomKeystore;
 #else
@@ -50,9 +50,9 @@ namespace BuildAssist
                 if (useCustomKeystore)
                 {
                     if (string.IsNullOrEmpty(PlayerSettings.Android.keystoreName) || !File.Exists(PlayerSettings.Android.keystoreName))
-                        issues.Add("The configured Android keystore file is missing.");
+                        issues.Add("配置的 Android keystore 文件不存在。");
                     if (string.IsNullOrEmpty(PlayerSettings.Android.keyaliasName))
-                        issues.Add("The Android keystore alias is missing.");
+                        issues.Add("Android keystore 别名缺失。");
                 }
             }
             return issues.ToArray();

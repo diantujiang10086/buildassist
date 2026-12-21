@@ -74,24 +74,21 @@ namespace BuildAssist
         {
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.LabelField("Build Assist", EditorStyles.boldLabel);
-            int language = GUILayout.Toolbar(BuildLanguage.Chinese ? 0 : 1, new[] { "中文", "English" });
-            if (language != (BuildLanguage.Chinese ? 0 : 1)) BuildLanguage.Chinese = language == 0;
             EditorGUILayout.LabelField("Unity", Application.unityVersion);
-            EditorGUILayout.LabelField("Host", Application.platform.ToString());
+            EditorGUILayout.LabelField("系统", Application.platform.ToString());
             EditorGUILayout.Space();
 
             bool busy = installer != null || downloading || direct != null;
             using (new EditorGUI.DisabledScope(busy))
             {
                 // ===== 目标平台环境信息 =====
-                EditorGUILayout.LabelField(BuildLanguage.Text("Environment info"), EditorStyles.boldLabel);
-                var selected = (BuildTarget)EditorGUILayout.EnumPopup(BuildLanguage.Text("Target"), target);
+                EditorGUILayout.LabelField("环境信息", EditorStyles.boldLabel);
+                var selected = (BuildTarget)EditorGUILayout.EnumPopup("目标平台", target);
                 if (selected != target) target = selected;
 
                 bool supported = BuildChecks.Supported(target);
                 int missing = 0;
-                EditorGUILayout.LabelField((supported ? "✓ " : "✗ ") + BuildLanguage.Text("Platform module") + ": " +
-                    (supported ? BuildLanguage.Text("installed") : BuildLanguage.Text("missing")));
+                EditorGUILayout.LabelField((supported ? "✓ " : "✗ ") + "平台模块：" + (supported ? "已安装" : "缺失"));
                 if (!supported) missing++;
 
                 bool toolsMissing = false;
@@ -101,22 +98,22 @@ namespace BuildAssist
                     bool toolsReady = ModuleInstaller.AndroidToolsStatus(out sdk, out ndk, out jdk);
                     toolsMissing = supported && !toolsReady;
                     EditorGUI.indentLevel++;
-                    EditorGUILayout.LabelField((sdk ? "✓ " : "✗ ") + "Android SDK: " + (sdk ? "OK" : BuildLanguage.Text("missing")));
-                    EditorGUILayout.LabelField((ndk ? "✓ " : "✗ ") + "Android NDK: " + (ndk ? "OK" : BuildLanguage.Text("missing")));
-                    EditorGUILayout.LabelField((jdk ? "✓ " : "✗ ") + "Android OpenJDK: " + (jdk ? "OK" : BuildLanguage.Text("missing")));
+                    EditorGUILayout.LabelField((sdk ? "✓ " : "✗ ") + "Android SDK：" + (sdk ? "OK" : "缺失"));
+                    EditorGUILayout.LabelField((ndk ? "✓ " : "✗ ") + "Android NDK：" + (ndk ? "OK" : "缺失"));
+                    EditorGUILayout.LabelField((jdk ? "✓ " : "✗ ") + "Android OpenJDK：" + (jdk ? "OK" : "缺失"));
                     EditorGUI.indentLevel--;
                     if (toolsMissing) missing++;
                 }
 
                 int sceneCount = BuildChecks.Scenes().Length;
                 int missingScenes = BuildChecks.MissingScenes().Length;
-                EditorGUILayout.LabelField((sceneCount > 0 && missingScenes == 0 ? "✓ " : "✗ ") + BuildLanguage.Text("Enabled scenes") + ": " + sceneCount);
+                EditorGUILayout.LabelField((sceneCount > 0 && missingScenes == 0 ? "✓ " : "✗ ") + "启用场景：" + sceneCount);
                 if (sceneCount == 0 || missingScenes > 0) missing++;
-                if (missingScenes > 0) EditorGUILayout.HelpBox(BuildLanguage.Text("Some enabled scenes are missing."), MessageType.Error);
+                if (missingScenes > 0) EditorGUILayout.HelpBox("部分启用的场景文件不存在。", MessageType.Error);
 
                 var issues = BuildChecks.EnvironmentIssues(target);
-                EditorGUILayout.LabelField((issues.Length == 0 ? "✓ " : "✗ ") + BuildLanguage.Text("Build configuration") + ": " +
-                    (issues.Length == 0 ? "OK" : issues.Length + " " + BuildLanguage.Text("issues")));
+                EditorGUILayout.LabelField((issues.Length == 0 ? "✓ " : "✗ ") + "构建配置：" +
+                    (issues.Length == 0 ? "OK" : issues.Length + " 项问题"));
                 if (issues.Length > 0) missing++;
                 foreach (var issue in issues) EditorGUILayout.HelpBox(issue, MessageType.Error);
 
@@ -124,77 +121,77 @@ namespace BuildAssist
                 bool manifestRequired = ManifestRequired();
                 if (manifest != null)
                 {
-                    EditorGUILayout.LabelField((missingResources == 0 ? "✓ " : "✗ ") + BuildLanguage.Text("Resources") + ": " +
-                        manifest.resources.Length + " " + BuildLanguage.Text("entries") + ", " + missingResources + " " + BuildLanguage.Text("missing"));
+                    EditorGUILayout.LabelField((missingResources == 0 ? "✓ " : "✗ ") + "资源：" +
+                        manifest.resources.Length + " 项，" + missingResources + " 项缺失");
                 }
                 if (missingResources > 0 || manifestRequired) missing++;
-                if (manifestRequired) EditorGUILayout.HelpBox(BuildLanguage.Text("Load the selected resource manifest to check resources."), MessageType.Warning);
+                if (manifestRequired) EditorGUILayout.HelpBox("请加载所选资源清单以检查资源。", MessageType.Warning);
 
                 EditorGUILayout.Space();
                 if (missing == 0)
                 {
-                    EditorGUILayout.HelpBox(BuildLanguage.Text("Environment is ready. Use Unity's built-in build (File > Build Settings) to build."), MessageType.Info);
-                    if (GUILayout.Button(BuildLanguage.Text("Open Build Settings"))) OpenBuildSettings();
+                    EditorGUILayout.HelpBox("环境已就绪，可直接使用 Unity 自带的构建（File > Build Settings）。", MessageType.Info);
+                    if (GUILayout.Button("打开构建设置")) OpenBuildSettings();
                 }
                 else
                 {
-                    EditorGUILayout.HelpBox(BuildLanguage.Text("Environment is incomplete. Click the button below to complete it automatically."), MessageType.Warning);
-                    // 平台模块缺失或 Android 工具链缺失时，都会由自动检测到的安装器补装。
+                    EditorGUILayout.HelpBox("环境存在缺失，点击下方按钮即可自动补全。", MessageType.Warning);
+                    // 平台模块缺失或 Android 工具链缺失时，都会由自动检测到的安装器或直接下载补装。
                     bool needInstall = !supported || toolsMissing;
                     if (needInstall)
                     {
                         string installerInfo = string.IsNullOrEmpty(installerPath)
-                            ? BuildLanguage.Text("No Unity Hub 3 or Unity CLI detected. Install Unity Hub 3 or Unity CLI, then reopen this window.")
-                            : BuildLanguage.Text("Installer") + ": " + installerName + " — " + installerPath;
+                            ? "未检测到 Unity Hub 3 或 Unity CLI，将直接下载 Unity 官方模块进行补全。"
+                            : "安装器：" + installerName + " — " + installerPath;
                         EditorGUILayout.LabelField(installerInfo, EditorStyles.wordWrappedLabel);
                     }
-                    if (GUILayout.Button(BuildLanguage.Text("Complete automatically"), GUILayout.Height(28))) Complete();
+                    if (GUILayout.Button("一键补全", GUILayout.Height(28))) Complete();
                 }
 
                 // ===== 资源清单（可选） =====
                 EditorGUILayout.Space();
                 bool manifestOpen = SessionState.GetBool("BuildAssist.manifestFoldout", false) || manifestRequired;
-                manifestOpen = EditorGUILayout.Foldout(manifestOpen, BuildLanguage.Text("Resource manifest (optional)"));
+                manifestOpen = EditorGUILayout.Foldout(manifestOpen, "资源清单（可选）");
                 SessionState.SetBool("BuildAssist.manifestFoldout", manifestOpen);
                 if (manifestOpen)
                 {
-                    var editedPath = EditorGUILayout.TextField(BuildLanguage.Text("Manifest JSON"), manifestPath);
+                    var editedPath = EditorGUILayout.TextField("资源清单路径", manifestPath);
                     if (editedPath != manifestPath) { manifestPath = editedPath; manifest = null; }
-                    if (GUILayout.Button(BuildLanguage.Text("Choose manifest")))
+                    if (GUILayout.Button("选择清单"))
                     {
-                        var path = EditorUtility.OpenFilePanel("Resource manifest", Application.dataPath, "json");
+                        var path = EditorUtility.OpenFilePanel("资源清单", Application.dataPath, "json");
                         if (!string.IsNullOrEmpty(path)) { manifestPath = path; manifest = null; }
                     }
-                    if (GUILayout.Button(BuildLanguage.Text("Load manifest")))
+                    if (GUILayout.Button("加载清单"))
                     {
                         try
                         {
                             var loaded = ResourceManifest.Load(manifestPath);
                             foreach (var entry in loaded.resources) ResourceManifest.Validate(entry);
                             manifest = loaded;
-                            message = BuildLanguage.Text("Manifest loaded.");
+                            message = "资源清单已加载。";
                         }
                         catch (Exception e) { manifest = null; message = e.Message; }
                     }
                 }
             }
 
-            if (installer != null) EditorGUILayout.HelpBox(BuildLanguage.Text("Installer running..."), MessageType.Info);
+            if (installer != null) EditorGUILayout.HelpBox("安装器运行中……", MessageType.Info);
             if (direct != null)
             {
                 EditorGUILayout.HelpBox(direct.Status, MessageType.Info);
-                if (GUILayout.Button(BuildLanguage.Text("Cancel download")))
+                if (GUILayout.Button("取消下载"))
                 {
                     direct.Cancel();
                     direct.Dispose();
                     direct = null;
-                    message = BuildLanguage.Text("Download cancelled.");
+                    message = "已取消下载。";
                 }
             }
             if (downloading)
             {
-                EditorGUILayout.LabelField(download != null ? download.Status : BuildLanguage.Text("Downloading resources..."), EditorStyles.wordWrappedLabel);
-                if (GUILayout.Button(BuildLanguage.Text("Cancel download"))) StopDownload(BuildLanguage.Text("Download cancelled."));
+                EditorGUILayout.LabelField(download != null ? download.Status : "正在下载缺失资源……", EditorStyles.wordWrappedLabel);
+                if (GUILayout.Button("取消下载")) StopDownload("已取消下载。");
             }
             if (!string.IsNullOrEmpty(message)) EditorGUILayout.HelpBox(message, MessageType.Info);
             EditorGUILayout.EndScrollView();
@@ -223,13 +220,13 @@ namespace BuildAssist
                 RefreshInstaller();
                 if (string.IsNullOrEmpty(ModuleInstaller.ModuleId(target)))
                 {
-                    message = BuildLanguage.Text("This target platform is not supported by the installer.");
+                    message = "当前目标平台不支持自动安装。";
                     return;
                 }
                 bool hasInstaller = !string.IsNullOrEmpty(installerPath) && File.Exists(installerPath);
                 if (!hasInstaller)
                 {
-                    if (target == BuildTarget.Android)
+                    if (ModuleDownloader.HostSupported)
                     {
                         // 没有 Hub/CLI 时直接下载官方模块。
                         StartDirect();
@@ -237,7 +234,7 @@ namespace BuildAssist
                     }
                     else
                     {
-                        message = BuildLanguage.Text("No Unity Hub 3 or Unity CLI detected. Install Unity Hub 3 or Unity CLI, then reopen this window.");
+                        message = "未检测到 Unity Hub 3 或 Unity CLI。请先安装 Unity Hub 3 或 Unity CLI，然后重新打开本窗口。";
                         if (needDownload) { StartDownload(); started = true; }
                         return;
                     }
@@ -245,12 +242,12 @@ namespace BuildAssist
                 else
                 {
                     var prompt = target == BuildTarget.Android
-                        ? BuildLanguage.Text("Install the target module and Android SDK/NDK/OpenJDK automatically?")
-                        : BuildLanguage.Text("Install the target module automatically?");
-                    if (!EditorUtility.DisplayDialog(BuildLanguage.Text("Complete environment"),
-                        prompt + "\n\n" + BuildLanguage.Text("Installer detected automatically. Installation modifies the Editor installation and may require administrator approval.") +
+                        ? "将自动安装目标平台模块及 Android SDK/NDK/OpenJDK，是否继续？"
+                        : "将自动安装目标平台模块，是否继续？";
+                    if (!EditorUtility.DisplayDialog("补全环境",
+                        prompt + "\n\n安装器已自动检测。安装会修改编辑器目录，可能需要管理员权限。" +
                         "\n" + installerName + " — " + installerPath,
-                        BuildLanguage.Text("Complete"), BuildLanguage.Text("Cancel")))
+                        "补全", "取消"))
                         return;
                     StartInstall();
                     started = true;
@@ -265,15 +262,15 @@ namespace BuildAssist
             {
                 if (sceneCount == 0 || missingScenes > 0) OpenBuildSettings();
                 else SettingsService.OpenProjectSettings("Project/Player");
-                message = BuildLanguage.Text("Some items require manual setup. The related settings window has been opened.");
+                message = "部分项目需要手动设置，已为你打开对应设置窗口。";
             }
             else if (manifestRequired)
             {
-                message = BuildLanguage.Text("Load the selected resource manifest to check resources.");
+                message = "请加载所选资源清单以检查资源。";
             }
             else if (!started)
             {
-                message = BuildLanguage.Text("Environment is ready. Use Unity's built-in build (File > Build Settings) to build.");
+                message = "环境已就绪，可直接使用 Unity 自带的构建（File > Build Settings）。";
             }
         }
 
@@ -350,7 +347,7 @@ namespace BuildAssist
             {
                 if (installer != null) installer.Dispose();
                 installer = null;
-                message = BuildLanguage.Text("Module installation failed: ") + e.Message;
+                message = "模块安装失败：" + e.Message;
             }
         }
 
@@ -365,7 +362,7 @@ namespace BuildAssist
             {
                 if (direct != null) direct.Dispose();
                 direct = null;
-                message = BuildLanguage.Text("Module download failed: ") + e.Message;
+                message = "模块下载失败：" + e.Message;
             }
         }
 
@@ -391,19 +388,19 @@ namespace BuildAssist
                 installer.Dispose();
                 installer = null;
                 if (result.StartsWith("Installer exit code: 0\n"))
-                    message = BuildLanguage.Text("Module installed. Restart the Editor, then reopen this window to confirm the environment.");
-                else if (target == BuildTarget.Android)
+                    message = "模块安装完成，请重启 Unity 编辑器后重新打开本窗口确认环境。";
+                else if (ModuleDownloader.HostSupported && !string.IsNullOrEmpty(ModuleInstaller.ModuleId(target)))
                 {
                     // 手动安装/解压的编辑器不被 Hub 管理，Hub 会报 "No modules found for this editor"。
                     // 此时自动改为直接下载官方模块。
                     Debug.Log("Build Assist: Unity Hub could not install modules, falling back to direct module download.\n" + result);
-                    message = BuildLanguage.Text("Unity Hub cannot install modules for this Editor. Downloading official modules directly...");
+                    message = "Unity Hub 无法为该编辑器安装模块（可能是手动安装的编辑器），正在改为直接下载官方模块……";
                     StartDirect();
                 }
                 else
                 {
                     var detail = result.Length > 500 ? result.Substring(0, 500) + "..." : result;
-                    message = BuildLanguage.Text("Module installation failed: ") + "\n" + detail;
+                    message = "模块安装失败：" + "\n" + detail;
                 }
                 Repaint();
             }
@@ -413,7 +410,7 @@ namespace BuildAssist
                 {
                     message = direct.Failed
                         ? direct.Status
-                        : BuildLanguage.Text("Module installed. Restart the Editor, then reopen this window to confirm the environment.");
+                        : "模块安装完成，请重启 Unity 编辑器后重新打开本窗口确认环境。";
                     direct.Dispose();
                     direct = null;
                 }
@@ -426,12 +423,12 @@ namespace BuildAssist
                 if (download.Poll())
                 {
                     AssetDatabase.Refresh();
-                    StopDownload(BuildLanguage.Text("Resources are ready."));
+                    StopDownload("资源已补全。");
                     return;
                 }
                 Repaint();
             }
-            catch (Exception e) { StopDownload(BuildLanguage.Text("Resource download failed: ") + e.Message); }
+            catch (Exception e) { StopDownload("资源下载失败：" + e.Message); }
         }
     }
 }
