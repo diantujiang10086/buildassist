@@ -42,7 +42,12 @@ namespace BuildAssist
                 if (string.IsNullOrEmpty(applicationId) ||
                     !System.Text.RegularExpressions.Regex.IsMatch(applicationId, @"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$"))
                     issues.Add("Set a valid Android package name, such as com.company.game, in Player Settings.");
-                if (PlayerSettings.Android.useCustomKeystore)
+#if UNITY_2019_3_OR_NEWER
+                bool useCustomKeystore = PlayerSettings.Android.useCustomKeystore;
+#else
+                bool useCustomKeystore = !string.IsNullOrEmpty(PlayerSettings.Android.keystoreName);
+#endif
+                if (useCustomKeystore)
                 {
                     if (string.IsNullOrEmpty(PlayerSettings.Android.keystoreName) || !File.Exists(PlayerSettings.Android.keystoreName))
                         issues.Add("The configured Android keystore file is missing.");

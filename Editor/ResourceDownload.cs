@@ -26,8 +26,13 @@ namespace BuildAssist
             if (request != null)
             {
                 if (!request.isDone) return false;
+#if UNITY_2020_2_OR_NEWER
                 if (request.result != UnityWebRequest.Result.Success)
                     throw new IOException(request.error);
+#else
+                if (request.isNetworkError || request.isHttpError)
+                    throw new IOException(request.error);
+#endif
                 var entry = manifest.resources[index];
                 request.Dispose();
                 request = null;
