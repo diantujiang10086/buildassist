@@ -1,0 +1,6 @@
+*.csproj
+*.sln
+.vs/
+.idea/
+.DS_Store
+Thumbs.db

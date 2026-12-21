@@ -1,0 +1,4 @@
+{
+  "name": "BuildAssist.Editor",
+  "includePlatforms": ["Editor"]
+}

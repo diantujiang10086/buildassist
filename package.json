@@ -1,0 +1,14 @@
+{
+  "name": "com.buildassist.editor",
+  "version": "0.1.0",
+  "displayName": "Build Assist",
+  "author": {
+    "name": "Build Assist"
+  },
+  "description": "Unity editor build environment check and one-click completion: platform modules, Android SDK/NDK/OpenJDK, project settings and resources.",
+  "unity": "2021.3",
+  "dependencies": {
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}
